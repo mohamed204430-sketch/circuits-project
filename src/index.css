@@ -1,0 +1,421 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --bg-dark: #0d0f14;
+  --bg-card: #13161d;
+  --accent-mint: #a8d5a2;
+  --accent-gold: #c9a84c;
+  --text-primary: #f0ede8;
+  --text-muted: #7a7f8a;
+  --bg-grid-section: #d4e8d0;
+  --accent-coral: #c87941;
+  --font-display: "Playfair Display", Georgia, serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+/* Lenis owns the scroll animation — defer to it instead of the browser's
+   native smooth-scroll, which would fight Lenis and produce jitter. The
+   non-static position gives framer-motion's `useScroll` a positioned
+   offsetParent to anchor scroll-progress measurements against. */
+html {
+  scroll-behavior: auto;
+  position: relative;
+}
+
+html,
+body,
+#root {
+  margin: 0;
+  padding: 0;
+  background: var(--bg-dark);
+  color: var(--text-primary);
+  font-family: "Inter", system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Defensive non-static body so GSAP ScrollTrigger's ancestor walk finds a
+   positioned offset parent for accurate offsetTop calculations. */
+body {
+  position: relative;
+}
+
+/* Body is intentionally clean — no overflow rules — so Lenis's window
+   wrapper can scroll the document naturally. The marquee component
+   self-contains horizontal overflow via its own `.marquee { overflow:
+   hidden }` rule below, so a body-level guard is unnecessary. */
+
+#root {
+  width: 100%;
+  min-height: 100vh;
+}
+
+/* ----------- joshuas.io-style card-lift stacking ----------- */
+/* Each panel is sticky at top:0; the JS in App.jsx drives:
+   - the LEAVING panel's scale (1 → 0.95) and bottom-corner radius (0 → 24px)
+   - panels above the first start with rounded top corners + top shadow
+     so they read as a "card" being lifted up over the previous one. */
+.stack-wrapper {
+  position: relative;
+  background: var(--bg-dark);
+}
+.stack-section {
+  position: sticky;
+  top: 0;
+  width: 100%;
+  height: 100vh;
+  overflow: hidden;
+  /* Defensive opaque base — guarantees no transparency even if an inner
+     component's bg ever fails to load. Newer sections still paint on top
+     via the incrementing z-index rules below. */
+  background: var(--bg-dark);
+  will-change: transform, border-radius, filter;
+  transform-origin: center center;
+}
+.stack-section[data-stack-idx="0"] { z-index: 1; }
+.stack-section[data-stack-idx="1"] { z-index: 2; }
+.stack-section[data-stack-idx="2"] { z-index: 3; }
+.stack-section[data-stack-idx="3"] { z-index: 4; }
+.stack-section[data-stack-idx="4"] { z-index: 5; }
+.stack-section[data-stack-idx="5"] { z-index: 6; }
+.stack-section[data-stack-idx="6"] { z-index: 7; }
+
+.stack-section:not(:first-child) {
+  border-top-left-radius: 24px;
+  border-top-right-radius: 24px;
+  box-shadow: 0 -8px 40px rgba(0, 0, 0, 0.4);
+}
+
+/* Dark gradient overlay used on top of every featured background photo. */
+.tool-overlay {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 0.5),
+    rgba(0, 0, 0, 0.7)
+  );
+  pointer-events: none;
+  z-index: 1;
+}
+
+/* ----------- ornamental corner brackets ----------- */
+.ornament {
+  position: absolute;
+  width: 56px;
+  height: 56px;
+  border-color: rgba(168, 213, 162, 0.45);
+  border-style: solid;
+  pointer-events: none;
+}
+.ornament-tl {
+  top: 0;
+  left: 0;
+  border-width: 1px 0 0 1px;
+  border-top-left-radius: 14px;
+}
+.ornament-tr {
+  top: 0;
+  right: 0;
+  border-width: 1px 1px 0 0;
+  border-top-right-radius: 14px;
+}
+.ornament-bl {
+  bottom: 0;
+  left: 0;
+  border-width: 0 0 1px 1px;
+  border-bottom-left-radius: 14px;
+}
+.ornament-br {
+  bottom: 0;
+  right: 0;
+  border-width: 0 1px 1px 0;
+  border-bottom-right-radius: 14px;
+}
+
+/* ----------- marquee ticker ----------- */
+.marquee {
+  overflow: hidden;
+  white-space: nowrap;
+  position: relative;
+  width: 100%;
+}
+.marquee-track {
+  display: inline-block;
+  padding-left: 100%;
+  animation: marquee 30s linear infinite;
+}
+@keyframes marquee {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-100%);
+  }
+}
+
+/* ----------- spaced uppercase letter row ----------- */
+.spaced-letters {
+  display: flex;
+  justify-content: space-between;
+  width: 100%;
+  text-transform: uppercase;
+  font-size: 0.85rem;
+  letter-spacing: 0.3em;
+  font-weight: 300;
+  color: rgba(240, 237, 232, 0.65);
+}
+
+/* ----------- circuit-trace SVG bg ----------- */
+.circuit-bg {
+  background-color: var(--bg-dark);
+  background-image:
+    radial-gradient(
+      circle at 20% 30%,
+      rgba(168, 213, 162, 0.08) 0%,
+      transparent 40%
+    ),
+    radial-gradient(
+      circle at 80% 70%,
+      rgba(201, 168, 76, 0.06) 0%,
+      transparent 50%
+    ),
+    linear-gradient(
+      135deg,
+      #0d0f14 0%,
+      #161922 50%,
+      #0d0f14 100%
+    );
+}
+
+/* ----------- gradient backgrounds per tool ----------- */
+.bg-sta {
+  background:
+    radial-gradient(ellipse at top, rgba(168, 213, 162, 0.18), transparent 60%),
+    linear-gradient(135deg, #050810 0%, #0a1420 50%, #050810 100%);
+}
+.bg-cmos {
+  background:
+    radial-gradient(ellipse at center, rgba(120, 90, 200, 0.22), transparent 60%),
+    linear-gradient(135deg, #0a0820 0%, #18103a 50%, #0a0820 100%);
+}
+.bg-netlist {
+  background:
+    radial-gradient(ellipse at top right, rgba(76, 168, 200, 0.18), transparent 60%),
+    linear-gradient(135deg, #0a0f1a 0%, #11243a 50%, #0a0f1a 100%);
+}
+.bg-kmap {
+  background:
+    radial-gradient(ellipse at top left, rgba(201, 168, 76, 0.18), transparent 60%),
+    linear-gradient(135deg, #0f0c08 0%, #221a10 50%, #0f0c08 100%);
+}
+.bg-glitch {
+  background:
+    radial-gradient(ellipse at bottom, rgba(200, 121, 65, 0.18), transparent 60%),
+    linear-gradient(135deg, #100808 0%, #28100c 50%, #100808 100%);
+}
+
+/* ----------- waveform / scan lines ----------- */
+.scanlines::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(
+    to bottom,
+    rgba(255, 255, 255, 0.03) 0 2px,
+    transparent 2px 4px
+  );
+  pointer-events: none;
+}
+
+/* ----------- cinematic hero ----------- */
+.hero-bg-gradient {
+  background: radial-gradient(
+    ellipse at 30% 50%,
+    #0d1f1a 0%,
+    #0a0d12 60%,
+    #080a0f 100%
+  );
+}
+.hero-vignette {
+  background: radial-gradient(
+    ellipse at center,
+    transparent 40%,
+    rgba(0, 0, 0, 0.8) 100%
+  );
+}
+.hero-cursor-glow {
+  background: radial-gradient(
+    circle 220px at var(--x, 50%) var(--y, 50%),
+    rgba(168, 213, 162, 0.06),
+    transparent 70%
+  );
+  transition: background 60ms linear;
+}
+.hero-corner {
+  position: absolute;
+  width: 30px;
+  height: 30px;
+  border-color: rgba(168, 213, 162, 0.3);
+  border-style: solid;
+  pointer-events: none;
+}
+.hero-corner-tl { top: 28px; left: 28px;     border-width: 1px 0 0 1px; }
+.hero-corner-tr { top: 28px; right: 28px;    border-width: 1px 1px 0 0; }
+.hero-corner-bl { bottom: 28px; left: 28px;  border-width: 0 0 1px 1px; }
+.hero-corner-br { bottom: 28px; right: 28px; border-width: 0 1px 1px 0; }
+.hero-headline {
+  font-family: var(--font-display);
+  font-style: italic;
+  font-weight: 400;
+  color: #a8d5a2;
+  line-height: 0.9;
+  letter-spacing: -0.01em;
+  font-size: clamp(54px, 8.3vw, 116px);
+  text-shadow: 0 0 80px rgba(168, 213, 162, 0.3);
+}
+.hero-pulse-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: #a8d5a2;
+  box-shadow: 0 0 12px rgba(168, 213, 162, 0.8);
+  animation: hero-pulse 1.6s ease-in-out infinite;
+}
+@keyframes hero-pulse {
+  0%, 100% { opacity: 0.4; transform: scale(0.85); }
+  50%      { opacity: 1;   transform: scale(1.15); }
+}
+
+/* ----------- drop cap ----------- */
+.dropcap::first-letter {
+  font-family: var(--font-display);
+  float: left;
+  font-size: 5.5rem;
+  line-height: 0.85;
+  padding: 0.4rem 0.6rem 0 0;
+  color: var(--accent-mint);
+  font-style: italic;
+  font-weight: 600;
+}
+
+/* ----------- panel-open: suppress navbar so it can't overlap the modal --- */
+body.panel-open .site-navbar {
+  z-index: 0 !important;
+  opacity: 0;
+  pointer-events: none;
+  visibility: hidden;
+}
+
+/* ----------- editorial image placeholder ----------- */
+/* Drop-in gray box. Maintains aspect-ratio so swapping to <img src="..." />
+   later does not affect surrounding layout. */
+.img-placeholder {
+  background: #d0cfc9;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  font-size: 11px;
+  letter-spacing: 0.05em;
+  color: #888;
+  user-select: none;
+}
+
+/* ----------- card hover ----------- */
+.tool-card {
+  transition:
+    transform 0.5s cubic-bezier(0.2, 0.8, 0.2, 1),
+    box-shadow 0.5s ease;
+}
+.tool-card:hover {
+  transform: translateY(-6px) scale(1.015);
+  box-shadow: 0 24px 60px -20px rgba(0, 0, 0, 0.7);
+}
+
+/* ----------- subtle grid texture for K-map vibe ----------- */
+.grid-texture {
+  background-image:
+    linear-gradient(rgba(201, 168, 76, 0.18) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(201, 168, 76, 0.18) 1px, transparent 1px);
+  background-size: 48px 48px;
+}
+
+/* ----------- waveform texture ----------- */
+.waveform-line {
+  stroke: var(--accent-coral);
+  stroke-width: 2;
+  fill: none;
+  filter: drop-shadow(0 0 6px rgba(200, 121, 65, 0.6));
+}
+
+/* ----------- node graph ----------- */
+.graph-edge {
+  stroke: rgba(168, 213, 162, 0.45);
+  stroke-width: 1.2;
+  fill: none;
+}
+.graph-node {
+  fill: var(--accent-mint);
+  filter: drop-shadow(0 0 8px rgba(168, 213, 162, 0.55));
+}
+
+/* ----------- pill tags ----------- */
+.pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.45rem 0.9rem;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  font-weight: 500;
+}
+
+/* ----------- scrollbar ----------- */
+::-webkit-scrollbar {
+  width: 8px;
+}
+::-webkit-scrollbar-track {
+  background: #0a0c10;
+}
+::-webkit-scrollbar-thumb {
+  background: #2a2f3a;
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #3a4150;
+}
+
+/* ----------- fade utilities ----------- */
+.fade-in {
+  opacity: 0;
+  transform: translateY(24px);
+  transition:
+    opacity 0.9s ease,
+    transform 0.9s ease;
+}
+.fade-in.visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* ----------- respect reduced motion ----------- */
+@media (prefers-reduced-motion: reduce) {
+  .marquee-track {
+    animation: none;
+  }
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}
