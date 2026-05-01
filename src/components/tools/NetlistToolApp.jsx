@@ -1,5 +1,9 @@
 import { useMemo, useState } from "react";
 
+// ============================================================
+// #SECTION 1 — DEFAULT INPUT
+// The example text shown in the textarea when the tool opens.
+// ============================================================
 const DEFAULT_NETLIST = `# One edge per line: source -> destination
 # Comments start with #
 A -> X
@@ -10,9 +14,14 @@ X -> Z
 Y -> Z
 Z -> OUT`;
 
-// Parse the netlist textarea into a structured graph.
-// Tolerates blank lines, comments, and arbitrary whitespace.
-// Returns { nodes: [{id, fanIn, fanOut}], edges: [[u, v]] }.
+// ============================================================
+// #SECTION 2 — PARSER (TEXT → GRAPH)
+// Reads the user's text line by line and turns it into a graph:
+//   adj    : node → list of neighbours
+//   inDeg  : how many wires come INTO each node
+//   outDeg : how many wires go OUT of each node
+//   edges  : the raw list of [from, to] pairs
+// ============================================================
 function parseNetlist(text) {
   const edges = [];
   const adj = new Map();
@@ -41,9 +50,12 @@ function parseNetlist(text) {
   return { adj, inDeg, outDeg, edges };
 }
 
-// Assign each node a column (longest path from any input). This gives a
-// clean left-to-right layout where fan-in only ever flows forward.
-// Falls back gracefully on cycles by capping iteration count.
+// ============================================================
+// #SECTION 3 — LAYOUT (GRAPH → COLUMNS)
+// Decides which column each node belongs to, so the drawing
+// flows nicely left → right (inputs on the left, outputs on the right).
+// Uses a topological sort (Kahn's algorithm).
+// ============================================================
 function layerize(adj, inDeg) {
   const order = [];
   const indeg = new Map(inDeg);
@@ -72,15 +84,27 @@ function layerize(adj, inDeg) {
   return { layer, groups };
 }
 
+// ============================================================
+// #SECTION 4 — THE COMPONENT (the whole UI lives here)
+// ============================================================
 export default function NetlistToolApp({ accent }) {
+  // #STATE — the text the user is typing in the textarea
   const [text, setText] = useState(DEFAULT_NETLIST);
 
+  // ============================================================
+  // #SECTION 4A — PIPELINE (input → graph → layout)
+  // Re-runs every time the text changes.
+  // ============================================================
   const { graph, layout } = useMemo(() => {
     const g = parseNetlist(text);
     const { layer, groups } = layerize(g.adj, g.inDeg);
     return { graph: g, layout: { layer, groups } };
   }, [text]);
 
+  // ============================================================
+  // #SECTION 4B — POSITIONS (assign x,y to every node)
+  // Spread columns evenly horizontally, nodes evenly vertically.
+  // ============================================================
   const cols = layout.groups.size;
   const colW = cols > 1 ? 540 / (cols - 1) : 0;
   const positions = new Map();
@@ -95,6 +119,9 @@ export default function NetlistToolApp({ accent }) {
     });
   }
 
+  // ============================================================
+  // #SECTION 4C — NODE LIST (combine info into one array for rendering)
+  // ============================================================
   const nodes = [...positions.keys()].map((id) => ({
     id,
     fanIn: graph.inDeg.get(id),
@@ -104,9 +131,15 @@ export default function NetlistToolApp({ accent }) {
 
   const maxFanOut = nodes.reduce((m, n) => Math.max(m, n.fanOut), 0);
 
+  // ============================================================
+  // #SECTION 4D — RENDERING (THE UI)
+  // Layout: [ left = textarea + counters ] [ right = graph drawing ]
+  // ============================================================
   return (
     <div className="grid md:grid-cols-[260px_1fr] gap-6">
+      {/* #LEFT PANEL — input + output stats */}
       <div className="space-y-4">
+        {/* #INPUT — the textarea where the user types the netlist */}
         <div>
           <label className="block text-[10px] uppercase tracking-widest3 text-textp/60 mb-2">
             Netlist
@@ -119,6 +152,7 @@ export default function NetlistToolApp({ accent }) {
           />
         </div>
 
+        {/* #OUTPUT — counters showing nodes / edges / max fan-out */}
         <div className="text-sm space-y-1.5 pt-3 border-t border-white/10">
           <div className="flex justify-between">
             <span className="text-textp/60">Nodes</span>
@@ -141,8 +175,10 @@ export default function NetlistToolApp({ accent }) {
         </div>
       </div>
 
+      {/* #RIGHT PANEL — the graph drawn as SVG */}
       <div className="bg-bgcard rounded-lg p-3 overflow-hidden">
         <svg viewBox="0 0 600 280" className="w-full h-auto">
+          {/* #DRAWING — wires (edges) drawn first so nodes sit on top */}
           {graph.edges.map(([u, v], i) => {
             const a = positions.get(u);
             const b = positions.get(v);
@@ -160,6 +196,7 @@ export default function NetlistToolApp({ accent }) {
               />
             );
           })}
+          {/* #DRAWING — nodes (circles + labels) drawn on top of the wires */}
           {nodes.map((n) => (
             <g key={n.id}>
               <circle

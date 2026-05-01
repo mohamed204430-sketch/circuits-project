@@ -1,44 +1,48 @@
 import { useMemo, useState } from "react";
 
-// Function under test: F = A·B + B'·C
-// Static-1 hazard scenario: with A=1, C=1, toggling B from 1 to 0 should
-// keep F=1 — but uneven gate delays can produce a transient 0 pulse on F.
-// We sample every 100 ps over a 6 ns window. The pulse width equals the
-// difference between the two reconvergent paths: |delayPath1 − delayPath2|.
+// ============================================================
+// #SECTION 1 — CONSTANTS (the simulation settings)
+// We test the function F = A·B + B'·C.
+// With A=1, C=1, flipping B should keep F=1, but uneven gate
+// delays can cause a tiny 0-pulse (a "glitch") on F.
+// ============================================================
+const T_END = 6.0; // total time in nanoseconds
+const STEP = 0.1; // sample every 100 ps
+const WIDTH = 600; // SVG width
+const HEIGHT = 240; // SVG height
+const TRACK_H = 36; // height of each waveform row
 
-const T_END = 6.0; // ns
-const STEP = 0.1; // ns
-const WIDTH = 600;
-const HEIGHT = 240;
-const TRACK_H = 36;
-
+// ============================================================
+// #SECTION 2 — THE SIMULATOR (THE BRAIN)
+// Input  : the 3 delays the user set with the sliders
+// Output : list of samples (one per 100 ps) + glitch start/end
+// ============================================================
 function computeWaveforms({ delayA, delayB, delayC }) {
-  // B transitions 1 → 0 at t = 2.0 ns (input); the seen-by-gate copy is
-  // delayed by delayB. delayA / delayC delay how long it takes the AND
-  // and AND' branches to settle after their inputs change.
+  // #STEP A — build an empty time axis from t=0 to t=6ns, every 100ps
   const samples = [];
   for (let t = 0; t <= T_END + 1e-9; t += STEP) {
     samples.push({ t });
   }
-  const a = 1; // constant
-  const c = 1; // constant
-  const tBflip = 2.0;
+  const a = 1; // A is held HIGH the whole time
+  const c = 1; // C is held HIGH the whole time
+  const tBflip = 2.0; // B flips 1→0 at t = 2 ns
   const tBflipDelayed = tBflip + delayB;
 
+  // #STEP B — for every time point, work out the value of every signal
   for (const s of samples) {
-    // raw inputs at the gate inputs (after their wire delays)
     s.A = a;
     s.B = s.t < tBflipDelayed ? 1 : 0;
     s.C = c;
     s.Bprime = 1 - s.B;
-    // Path 1: A·B settles delayA after both inputs are stable.
+    // Path 1 (A·B branch) — settles delayA after the inputs change
     s.AB = a && (s.t - delayA < tBflipDelayed ? 1 : 0);
-    // Path 2: B'·C settles delayC after B flips. B' goes 0→1 at tBflipDelayed.
+    // Path 2 (B'·C branch) — settles delayC after B flips
     s.BpC = s.t - delayC < tBflipDelayed ? 0 : 1;
+    // Final output: F = (A·B) OR (B'·C)
     s.F = s.AB | s.BpC;
   }
 
-  // Detect glitch window: the period where F = 0 between two regions of F = 1.
+  // #STEP C — scan for a glitch (a moment where F drops to 0 then comes back to 1)
   let glitchStart = null;
   let glitchEnd = null;
   for (let i = 0; i < samples.length; i++) {
@@ -58,8 +62,12 @@ function computeWaveforms({ delayA, delayB, delayC }) {
   return { samples, glitchStart, glitchEnd };
 }
 
+// ============================================================
+// #SECTION 3 — DRAWING HELPER
+// Turns a list of samples into one SVG square-wave path
+// (the digital "step" line on each row of the chart).
+// ============================================================
 function plotTrace(samples, key, color, yOffset) {
-  // Build a square-wave SVG path from the sample series.
   let d = "";
   let prev = null;
   for (const s of samples) {
@@ -75,11 +83,16 @@ function plotTrace(samples, key, color, yOffset) {
   return <path d={d} stroke={color} strokeWidth={1.6} fill="none" />;
 }
 
+// ============================================================
+// #SECTION 4 — THE COMPONENT (the whole UI lives here)
+// ============================================================
 export default function GlitchToolApp({ accent }) {
+  // #STATE — the 3 delays the user is dragging with the sliders
   const [delayA, setDelayA] = useState(0.4);
   const [delayB, setDelayB] = useState(0.6);
   const [delayC, setDelayC] = useState(1.4);
 
+  // #SECTION 4A — RUN THE SIMULATOR every time a delay changes
   const { samples, glitchStart, glitchEnd } = useMemo(
     () => computeWaveforms({ delayA, delayB, delayC }),
     [delayA, delayB, delayC],
@@ -87,6 +100,7 @@ export default function GlitchToolApp({ accent }) {
   const glitchWidth =
     glitchStart != null && glitchEnd != null ? glitchEnd - glitchStart : 0;
 
+  // #SECTION 4B — list of waveform rows we want to draw on the chart
   const tracks = [
     { key: "A", label: "A", color: "rgba(240,237,232,0.55)" },
     { key: "B", label: "B (input)", color: "rgba(240,237,232,0.55)" },
@@ -95,9 +109,15 @@ export default function GlitchToolApp({ accent }) {
     { key: "F", label: "F = A·B + B'·C", color: accent },
   ];
 
+  // ============================================================
+  // #SECTION 4C — RENDERING (THE UI)
+  // Layout: [ left = sliders + glitch info ] [ right = waveform chart ]
+  // ============================================================
   return (
     <div className="grid md:grid-cols-[260px_1fr] gap-6">
+      {/* #LEFT PANEL — controls + output info */}
       <div className="space-y-5">
+        {/* #INPUT — three delay sliders the user can drag */}
         {[
           ["Delay A·B path", delayA, setDelayA],
           ["Delay B fanout", delayB, setDelayB],
@@ -123,6 +143,7 @@ export default function GlitchToolApp({ accent }) {
           </div>
         ))}
 
+        {/* #OUTPUT — did we find a glitch? if yes, how wide is the pulse? */}
         <div className="pt-3 border-t border-white/10 space-y-2 text-sm">
           <div className="flex justify-between">
             <span className="text-textp/60">Glitch detected</span>
@@ -142,12 +163,13 @@ export default function GlitchToolApp({ accent }) {
         </div>
       </div>
 
+      {/* #RIGHT PANEL — the waveform chart drawn as one big SVG */}
       <div className="bg-bgcard rounded-lg p-4 overflow-hidden">
         <svg
           viewBox={`0 0 ${WIDTH + 100} ${HEIGHT + 20}`}
           className="w-full h-auto"
         >
-          {/* glitch highlight */}
+          {/* #DRAWING — red box that highlights where the glitch lives */}
           {glitchStart != null && glitchEnd != null && (
             <rect
               x={(glitchStart / T_END) * WIDTH}
@@ -158,10 +180,12 @@ export default function GlitchToolApp({ accent }) {
               fillOpacity={0.18}
             />
           )}
+          {/* #DRAWING — one row for each signal (A, B, A·B, B'·C, F) */}
           {tracks.map((tr, i) => {
             const yOff = i * (TRACK_H + 6) + 4;
             return (
               <g key={tr.key}>
+                {/* baseline + top guide lines for this row */}
                 <line
                   x1={0}
                   y1={yOff + TRACK_H - 6}
@@ -178,7 +202,9 @@ export default function GlitchToolApp({ accent }) {
                   stroke="rgba(240,237,232,0.08)"
                   strokeWidth={1}
                 />
+                {/* the actual square-wave for this signal */}
                 {plotTrace(samples, tr.key, tr.color, yOff)}
+                {/* the row's label on the right side */}
                 <text
                   x={WIDTH + 10}
                   y={yOff + TRACK_H / 2 + 3}

@@ -1,11 +1,21 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+// ============================================================
+// #IMPORTS — STA tool's own pieces
+//   runSTA         → the brain (timing analysis algorithm)
+//   CircuitCanvas  → the drawing surface (gates + wires)
+//   GateToolbox    → the side panel for adding gates / exporting
+//   ResultsPanel   → the side panel that shows the timing report
+// ============================================================
 import { runSTA } from "./sta/engine";
 import CircuitCanvas from "./sta/CircuitCanvas";
 import GateToolbox from "./sta/GateToolbox";
 import ResultsPanel from "./sta/ResultsPanel";
 
-// Hook returning whether the viewport is wide enough for the heavy canvas
-// tools. The interactive STA / CMOS surfaces both rely on drag-and-drop of
+// ============================================================
+// #SECTION 1 — SCREEN-SIZE HELPER
+// Tells us if the screen is big enough for the full canvas UI;
+// otherwise we render the read-only mobile fallback below.
+// ============================================================ The interactive STA / CMOS surfaces both rely on drag-and-drop of
 // 60-80px transistor nodes plus side panels — they're unusable below this
 // threshold, where we show a static report instead.
 function useIsLargeScreen(min = 900) {
@@ -20,11 +30,11 @@ function useIsLargeScreen(min = 900) {
   return ok;
 }
 
-// Pre-loaded 10-gate sample circuit — port of the reference STA tool's
-// canonical example. Three INPUTs feed two layers of combinational logic
-// before terminating at a single OUTPUT. The configured per-gate delays
-// produce a non-trivial critical path so the analyzer has something
-// substantive to show on first paint.
+// ============================================================
+// #SECTION 2 — DEFAULT INPUT (the example circuit shown on first load)
+// 10 gates: 3 inputs → 2 layers of logic → 1 output.
+// Each gate has a position (x,y) and a propagation delay (ns).
+// ============================================================
 const SAMPLE_GATES = [
   { id: "A",  type: "INPUT",  label: "A",  delay: 0, x: 60,  y: 80 },
   { id: "B",  type: "INPUT",  label: "B",  delay: 0, x: 60,  y: 200 },
@@ -38,6 +48,7 @@ const SAMPLE_GATES = [
   { id: "Z",  type: "OUTPUT", label: "Z",  delay: 0, x: 740, y: 200 },
 ];
 
+// #SECTION 2B — the wires for the example circuit (which gate feeds which)
 const SAMPLE_CONNECTIONS = [
   ["A", "G1"], ["A", "G2"],
   ["B", "G1"], ["B", "G5"],
@@ -47,8 +58,10 @@ const SAMPLE_CONNECTIONS = [
   ["G6", "Z"],
 ].map(([f, t], i) => ({ id: `c${i}`, fromGateId: f, toGateId: t }));
 
-// Default delays per type when adding a fresh gate from the toolbox.
-// Mirrors the reference: faster simple gates, slower XOR, zero-delay IO.
+// ============================================================
+// #SECTION 3 — HELPERS
+// Default delay per gate type, ID generator, file-download helper.
+// ============================================================
 const DEFAULT_DELAY = {
   INPUT: 0,
   OUTPUT: 0,
@@ -66,6 +79,7 @@ function makeId(prefix) {
     .slice(2, 5)}`;
 }
 
+// #HELPER — builds a temporary <a> tag and clicks it to download a file
 function download(filename, content, mime) {
   const blob = new Blob([content], { type: mime });
   const url = URL.createObjectURL(blob);
@@ -78,17 +92,33 @@ function download(filename, content, mime) {
   URL.revokeObjectURL(url);
 }
 
+// ============================================================
+// #SECTION 4 — THE MAIN COMPONENT
+// All the user-facing logic of the STA tool lives here.
+// ============================================================
 export default function STAToolApp({ accent = "#a8d5a2" }) {
-  const [gates, setGates] = useState(SAMPLE_GATES);
-  const [connections, setConnections] = useState(SAMPLE_CONNECTIONS);
-  const [selectedId, setSelectedId] = useState(null);
-  const [connectFromId, setConnectFromId] = useState(null);
+  // ============================================================
+  // #SECTION 4A — STATE (what the user is currently doing)
+  // ============================================================
+  const [gates, setGates] = useState(SAMPLE_GATES);                 // all gates on the canvas
+  const [connections, setConnections] = useState(SAMPLE_CONNECTIONS); // all wires
+  const [selectedId, setSelectedId] = useState(null);               // which gate is highlighted
+  const [connectFromId, setConnectFromId] = useState(null);         // first endpoint when wiring
   const isLargeScreen = useIsLargeScreen();
 
-  // Live re-analysis on every edit. Pure function, no side effects, so a
-  // useMemo keyed on the input arrays is the right place to run it.
+  // ============================================================
+  // #SECTION 4B — RUN THE TIMING ANALYSIS
+  // Re-runs automatically every time gates/connections change.
+  // The brain (runSTA) lives in ./sta/engine.js
+  // ============================================================
   const result = useMemo(() => runSTA(gates, connections), [gates, connections]);
 
+  // ============================================================
+  // #SECTION 4C — USER ACTIONS (event handlers)
+  // Each function here is one thing the user can do on the canvas.
+  // ============================================================
+
+  // #ACTION — add a fresh gate from the toolbox
   const addGate = useCallback(
     (type) => {
       const prefix = type === "INPUT" ? "I" : type === "OUTPUT" ? "O" : "G";
@@ -108,6 +138,7 @@ export default function STAToolApp({ accent = "#a8d5a2" }) {
     [gates],
   );
 
+  // #ACTION — drag a gate to a new (x,y) position on the canvas
   const moveGate = useCallback((id, x, y) => {
     setGates((gs) =>
       gs.map((g) =>
@@ -122,12 +153,14 @@ export default function STAToolApp({ accent = "#a8d5a2" }) {
     );
   }, []);
 
+  // #ACTION — edit a gate's propagation delay (in ns)
   const changeDelay = useCallback((id, delay) => {
     setGates((gs) =>
       gs.map((g) => (g.id === id ? { ...g, delay: Math.max(0, delay) } : g)),
     );
   }, []);
 
+  // #ACTION — delete a gate (and any wire that touched it)
   const deleteGate = useCallback((id) => {
     setGates((gs) => gs.filter((g) => g.id !== id));
     setConnections((cs) =>
@@ -136,10 +169,13 @@ export default function STAToolApp({ accent = "#a8d5a2" }) {
     setSelectedId(null);
   }, []);
 
+  // #ACTION — first click of a wire: remember the source gate
   const startConnect = useCallback((id) => {
     setConnectFromId(id);
   }, []);
 
+  // #ACTION — second click of a wire: try to draw it.
+  //           A speculative re-run rejects edges that would create cycles.
   const finishConnect = useCallback(
     (toId) => {
       if (!connectFromId) return;
@@ -169,8 +205,10 @@ export default function STAToolApp({ accent = "#a8d5a2" }) {
     [connectFromId, connections, gates],
   );
 
+  // #ACTION — abort a pending wire (e.g. user clicked elsewhere)
   const cancelConnect = useCallback(() => setConnectFromId(null), []);
 
+  // #ACTION — reload the built-in example circuit
   const resetSample = useCallback(() => {
     setGates(SAMPLE_GATES);
     setConnections(SAMPLE_CONNECTIONS);
@@ -178,6 +216,7 @@ export default function STAToolApp({ accent = "#a8d5a2" }) {
     setConnectFromId(null);
   }, []);
 
+  // #ACTION — wipe the canvas to start from scratch
   const clearCanvas = useCallback(() => {
     setGates([]);
     setConnections([]);
@@ -185,6 +224,11 @@ export default function STAToolApp({ accent = "#a8d5a2" }) {
     setConnectFromId(null);
   }, []);
 
+  // ============================================================
+  // #SECTION 4D — OUTPUT (download the design + analysis)
+  // ============================================================
+
+  // #OUTPUT — save the whole circuit + analysis result as a .json file
   const exportJSON = useCallback(() => {
     const payload = {
       meta: {
@@ -202,6 +246,7 @@ export default function STAToolApp({ accent = "#a8d5a2" }) {
     );
   }, [gates, connections, result]);
 
+  // #OUTPUT — save a formatted human-readable timing report as a .txt file
   const exportTXT = useCallback(() => {
     const gateById = new Map(gates.map((g) => [g.id, g]));
     const lines = [];
@@ -254,6 +299,7 @@ export default function STAToolApp({ accent = "#a8d5a2" }) {
     );
   }, [gates, connections, result]);
 
+  // #SECTION 4E — small screens: show the read-only fallback instead
   if (!isLargeScreen) {
     return (
       <MobileSTAFallback
@@ -264,9 +310,14 @@ export default function STAToolApp({ accent = "#a8d5a2" }) {
     );
   }
 
+  // ============================================================
+  // #SECTION 4F — RENDERING (THE UI)
+  // 3 columns: [INPUT toolbox] [DRAWING canvas] [OUTPUT results]
+  // ============================================================
   return (
     <div className="space-y-3">
       <div className="flex flex-col lg:flex-row w-full border border-white/10 shadow-[0_30px_80px_-30px_rgba(0,0,0,0.8)] overflow-hidden rounded-md">
+        {/* #INPUT — toolbox: add gates / reset / clear / export */}
         <GateToolbox
           onAdd={addGate}
           onReset={resetSample}
@@ -275,6 +326,7 @@ export default function STAToolApp({ accent = "#a8d5a2" }) {
           onExportTXT={exportTXT}
           accent={accent}
         />
+        {/* #DRAWING — the canvas where gates and wires are drawn */}
         <div className="flex-1 min-w-0" style={{ height: 680 }}>
           <CircuitCanvas
             gates={gates}
@@ -292,6 +344,7 @@ export default function STAToolApp({ accent = "#a8d5a2" }) {
             accent={accent}
           />
         </div>
+        {/* #OUTPUT — results panel: critical path, total delay, slack */}
         <ResultsPanel gates={gates} result={result} accent={accent} />
       </div>
       <p className="text-[12px] text-textp/55 tracking-wide text-center">
@@ -304,10 +357,11 @@ export default function STAToolApp({ accent = "#a8d5a2" }) {
   );
 }
 
-// Read-only mobile fallback: surfaces the *result* of analysing the canonical
-// sample circuit so the page is still informative on phones, while making it
-// clear the editing surface needs a larger screen. The simulation runs on
-// the same engine — only the canvas/toolbox UI is suppressed.
+// ============================================================
+// #SECTION 5 — MOBILE FALLBACK (read-only view for small screens)
+// Same brain (runSTA) — only the editing UI is hidden.
+// Shows: total delay, critical path, slowest gates.
+// ============================================================
 function MobileSTAFallback({ result, gates, accent }) {
   const gateById = new Map(gates.map((g) => [g.id, g]));
   const sortedTop = [...gates]

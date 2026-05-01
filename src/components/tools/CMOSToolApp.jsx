@@ -1,4 +1,13 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+// ============================================================
+// #IMPORTS — the CMOS tool's own pieces
+//   simulate, buildTruthTable → the brain (transistor-level simulator)
+//   identifyGate              → guesses the gate name (NAND, NOR, …) from the truth table
+//   SAMPLES                   → ready-made circuits (NAND, NOR, INV, …)
+//   CMOSCanvas                → the drawing surface (transistors + wires)
+//   CMOSToolbox               → the side panel (add components, load sample, export)
+//   CMOSResults               → the side panel (truth table + identified gate)
+// ============================================================
 import { simulate, buildTruthTable } from "./cmos/engine/cmos";
 import { identifyGate, isComplementary } from "./cmos/engine/gateMatcher";
 import { SAMPLES } from "./cmos/engine/samples";
@@ -6,6 +15,7 @@ import CMOSCanvas from "./cmos/components/CMOSCanvas";
 import CMOSToolbox from "./cmos/components/CMOSToolbox";
 import CMOSResults from "./cmos/components/CMOSResults";
 
+// #SECTION 1 — SCREEN-SIZE HELPER (same idea as in STA)
 function useIsLargeScreen(min = 900) {
   const get = () =>
     typeof window !== "undefined" ? window.innerWidth >= min : true;
@@ -18,20 +28,22 @@ function useIsLargeScreen(min = 900) {
   return ok;
 }
 
-// Composition root for the CMOS gate-builder tool. Mounts with the canonical
-// 4-transistor 2-input NAND so the user sees a meaningful default state on
-// first paint, runs the simulator on every edit, and threads ids through
-// the canvas / toolbox / results panels.
-
+// ============================================================
+// #SECTION 2 — DEFAULTS + HELPERS
+// The tool starts with two inputs A and B (both = 0).
+// makeId / download / nextInputLabel are tiny utilities.
+// ============================================================
 const INITIAL_INPUTS = ["A", "B"];
 const INITIAL_VALUES = { A: 0, B: 0 };
 
+// #HELPER — generates a unique id like "c_xyz"
 function makeId(prefix) {
   return `${prefix}${Date.now().toString(36)}${Math.random()
     .toString(36)
     .slice(2, 5)}`;
 }
 
+// #HELPER — triggers a browser download for any text content
 function download(filename, content, mime) {
   const blob = new Blob([content], { type: mime });
   const url = URL.createObjectURL(blob);
@@ -44,6 +56,7 @@ function download(filename, content, mime) {
   URL.revokeObjectURL(url);
 }
 
+// #HELPER — picks the next free input label (A → B → C → D, max 4)
 function nextInputLabel(existing) {
   const used = new Set(existing);
   for (const code of [65, 66, 67, 68]) {
@@ -53,20 +66,27 @@ function nextInputLabel(existing) {
   return null;
 }
 
+// ============================================================
+// #SECTION 3 — THE MAIN COMPONENT
+// All the user-facing logic of the CMOS tool lives here.
+// ============================================================
 export default function CMOSToolApp({ accent = "#b9a8e6" }) {
-  // Default scene: load NAND2 from samples so the analyzer has something to
-  // chew on the moment the panel opens.
+  // ============================================================
+  // #SECTION 3A — STATE (what's on the canvas + what the user is doing)
+  // ============================================================
   const initialSample = SAMPLES.NAND2;
-  const [components, setComponents] = useState(initialSample.components);
-  const [wires, setWires] = useState(initialSample.wires);
-  const [inputValues, setInputValues] = useState(INITIAL_VALUES);
-  const [selectedId, setSelectedId] = useState(null);
-  const [pendingTerm, setPendingTerm] = useState(null);
-  const [hoveredWireId, setHoveredWireId] = useState(null);
+  const [components, setComponents] = useState(initialSample.components); // PMOS/NMOS/INPUT/OUTPUT/VDD/GND
+  const [wires, setWires] = useState(initialSample.wires);                // every wire
+  const [inputValues, setInputValues] = useState(INITIAL_VALUES);          // current input row (0/1)
+  const [selectedId, setSelectedId] = useState(null);                      // highlighted component
+  const [pendingTerm, setPendingTerm] = useState(null);                    // first endpoint when wiring
+  const [hoveredWireId, setHoveredWireId] = useState(null);                // wire under the cursor
 
-  // Inputs as derived state — the canonical list always comes from the
-  // INPUT components present in the scene, sorted alphabetically so the
-  // truth table column order is stable.
+  // ============================================================
+  // #SECTION 3B — DERIVED DATA (computed from state — not stored)
+  // ============================================================
+
+  // #DERIVED — list of input labels currently on the canvas (sorted)
   const inputLabels = useMemo(
     () =>
       components
@@ -76,25 +96,31 @@ export default function CMOSToolApp({ accent = "#b9a8e6" }) {
     [components],
   );
 
-  // Live simulation for the current input row.
+  // #DERIVED — run the simulator for the CURRENT input row
+  //            (decides which transistors conduct, BFS from VDD/GND)
   const simulation = useMemo(() => {
     const sim = simulate(components, wires, inputValues);
     return { ...sim, wireCount: wires.length };
   }, [components, wires, inputValues]);
 
+  // #DERIVED — full 2ⁿ truth table by sweeping every input combination
   const truthTable = useMemo(
     () => buildTruthTable(components, wires),
     [components, wires],
   );
+  // #DERIVED — guess the gate name (NAND/NOR/XOR/...) from the truth table
   const gateId = useMemo(() => identifyGate(truthTable), [truthTable]);
+  // #DERIVED — checks if the design is properly complementary (PMOS up + NMOS down)
   const isComp = useMemo(
     () => isComplementary(components, wires),
     [components, wires],
   );
 
-  // ──────────────────────────────────────────────────────────────────
-  // Component operations
-  // ──────────────────────────────────────────────────────────────────
+  // ============================================================
+  // #SECTION 3C — USER ACTIONS: components (add / move / delete)
+  // ============================================================
+
+  // #ACTION — add a transistor / input / output to the canvas
   const addComponent = useCallback(
     (type) => {
       if (type === "INPUT") {
@@ -135,6 +161,7 @@ export default function CMOSToolApp({ accent = "#b9a8e6" }) {
     [inputLabels],
   );
 
+  // #ACTION — drag a component to a new position
   const moveComponent = useCallback((id, x, y) => {
     setComponents((cs) =>
       cs.map((c) =>
@@ -149,6 +176,7 @@ export default function CMOSToolApp({ accent = "#b9a8e6" }) {
     );
   }, []);
 
+  // #ACTION — delete a component (and any wire that touched it)
   const deleteComponent = useCallback((id) => {
     setComponents((cs) => cs.filter((c) => c.id !== id));
     setWires((ws) =>
@@ -157,6 +185,7 @@ export default function CMOSToolApp({ accent = "#b9a8e6" }) {
     setSelectedId(null);
   }, []);
 
+  // #ACTION — remove an input by its label (e.g. "B")
   const removeInput = useCallback(
     (label) => {
       const target = components.find(
@@ -173,17 +202,21 @@ export default function CMOSToolApp({ accent = "#b9a8e6" }) {
     [components, deleteComponent],
   );
 
+  // #ACTION — add a new INPUT (next free letter A–D)
   const addInput = useCallback(() => {
     addComponent("INPUT");
   }, [addComponent]);
 
+  // #ACTION — flip an input 0 ↔ 1 (this re-runs the simulator)
   const toggleInput = useCallback((label) => {
     setInputValues((v) => ({ ...v, [label]: v[label] ? 0 : 1 }));
   }, []);
 
-  // ──────────────────────────────────────────────────────────────────
-  // Wire operations — click two terminals to connect them.
-  // ──────────────────────────────────────────────────────────────────
+  // ============================================================
+  // #SECTION 3D — USER ACTIONS: wires (click two terminals to connect)
+  // ============================================================
+
+  // #ACTION — clicking a terminal: 1st click → store it, 2nd click → make a wire
   const onTerminalClick = useCallback(
     (compId, term) => {
       if (!pendingTerm) {
@@ -222,15 +255,20 @@ export default function CMOSToolApp({ accent = "#b9a8e6" }) {
     [pendingTerm, wires],
   );
 
+  // #ACTION — abort a pending wire (user clicked elsewhere)
   const cancelPending = useCallback(() => setPendingTerm(null), []);
+
+  // #ACTION — delete a wire by clicking on it
   const deleteWire = useCallback((id) => {
     setWires((ws) => ws.filter((w) => w.id !== id));
     setHoveredWireId(null);
   }, []);
 
-  // ──────────────────────────────────────────────────────────────────
-  // Sample loading / clearing
-  // ──────────────────────────────────────────────────────────────────
+  // ============================================================
+  // #SECTION 3E — USER ACTIONS: presets (load sample / clear)
+  // ============================================================
+
+  // #ACTION — load a built-in design (NAND2 / NOR2 / INV / …)
   const loadSample = useCallback((key) => {
     const s = SAMPLES[key];
     if (!s) return;
@@ -250,6 +288,7 @@ export default function CMOSToolApp({ accent = "#b9a8e6" }) {
     });
   }, []);
 
+  // #ACTION — clear all transistors and wires (keep VDD/GND/IO)
   const clearCanvas = useCallback(() => {
     // Keep VDD, GND, and the inputs the user set up — clearing transistors
     // and wires lets you start a fresh design without re-toggling rails.
@@ -267,9 +306,11 @@ export default function CMOSToolApp({ accent = "#b9a8e6" }) {
     setPendingTerm(null);
   }, []);
 
-  // ──────────────────────────────────────────────────────────────────
-  // Exports
-  // ──────────────────────────────────────────────────────────────────
+  // ============================================================
+  // #SECTION 3F — OUTPUT (download the design + truth table)
+  // ============================================================
+
+  // #OUTPUT — save the whole circuit + analysis as a .json file
   const exportJSON = useCallback(() => {
     const payload = {
       meta: {
@@ -291,6 +332,7 @@ export default function CMOSToolApp({ accent = "#b9a8e6" }) {
     );
   }, [components, wires, inputValues, truthTable, gateId, isComp]);
 
+  // #OUTPUT — save the truth table as a .csv file (open it in Excel)
   const exportCSV = useCallback(() => {
     const lines = [];
     lines.push(`# CMOS Gate Builder — truth table export`);
@@ -315,9 +357,11 @@ export default function CMOSToolApp({ accent = "#b9a8e6" }) {
 
   const isLargeScreen = useIsLargeScreen();
 
-  // ──────────────────────────────────────────────────────────────────
-  // Render
-  // ──────────────────────────────────────────────────────────────────
+  // ============================================================
+  // #SECTION 3G — RENDERING (THE UI)
+  // 3 columns: [INPUT toolbox] [DRAWING canvas] [OUTPUT results]
+  // Small screens get the read-only fallback below.
+  // ============================================================
   if (!isLargeScreen) {
     return (
       <MobileCMOSFallback
@@ -332,6 +376,7 @@ export default function CMOSToolApp({ accent = "#b9a8e6" }) {
   return (
     <div className="space-y-3">
       <div className="flex flex-col lg:flex-row w-full border border-white/10 shadow-[0_30px_80px_-30px_rgba(0,0,0,0.8)] overflow-hidden rounded-md">
+        {/* #INPUT — toolbox: add PMOS/NMOS, load sample, toggle inputs, export */}
         <CMOSToolbox
           inputs={inputLabels}
           inputValues={inputValues}
@@ -345,6 +390,7 @@ export default function CMOSToolApp({ accent = "#b9a8e6" }) {
           onAddInput={addInput}
           onRemoveInput={removeInput}
         />
+        {/* #DRAWING — the canvas where transistors and wires live */}
         <div className="flex-1 min-w-0" style={{ height: 680 }}>
           <CMOSCanvas
             components={components}
@@ -365,6 +411,7 @@ export default function CMOSToolApp({ accent = "#b9a8e6" }) {
             onDeleteWire={deleteWire}
           />
         </div>
+        {/* #OUTPUT — results panel: identified gate name + truth table + diagnostics */}
         <CMOSResults
           gateId={gateId}
           truthTable={truthTable}
@@ -383,10 +430,11 @@ export default function CMOSToolApp({ accent = "#b9a8e6" }) {
   );
 }
 
-// Read-only mobile fallback: shows the result of analysing the canonical
-// NAND sample (identified gate, expression, truth table) so phones still
-// get useful information, while making it clear the wiring surface needs
-// a larger screen.
+// ============================================================
+// #SECTION 4 — MOBILE FALLBACK (read-only view for small screens)
+// Same brain — only the editing UI is hidden.
+// Shows: identified gate, expression, transistor counts, truth table.
+// ============================================================
 function MobileCMOSFallback({ truthTable, gateId, accent, components }) {
   const pCount = components.filter((c) => c.type === "PMOS").length;
   const nCount = components.filter((c) => c.type === "NMOS").length;
