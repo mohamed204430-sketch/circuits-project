@@ -1,79 +1,21 @@
 import { useRef, useState } from "react";
 import { AnimatePresence, motion, useScroll, useTransform } from "framer-motion";
 import styles from "./StoriesOfInterest.module.css";
+import { stories } from "../data/stories";
 
-const TITLE = "STORIES OF INTEREST";
+const TITLE = "WHERE ASTS HIDE IN YOUR DAILY LIFE";
 const ease = [0.25, 0.1, 0.25, 1];
 
-// Filter taxonomy mirrors the five interactive tools — each label maps 1:1
-// to a card's `category`, with ALL as the default catch-all.
-const FILTERS = ["ALL", "TIMING", "CMOS", "PARSING", "BOOLEAN", "GLITCH"];
+// One filter per `category` value on the five stories, with ALL as the
+// default catch-all. Mirrors the data file — change a story's category
+// in stories.js and add the matching label here.
+const FILTERS = ["ALL", "EDITORS", "FORMATTERS", "AI", "TRANSPILERS", "DATABASES"];
 
-// Layout variant per card. Five-card sequence: half · half · full · half · half.
-// Each `id` matches a tool in tools.js so onCardClick(id) opens the right
-// StoryPanel without any extra mapping.
-const CARDS = [
-  {
-    id: "sta",
-    tool: "TOOL 01",
-    quote:
-      "“In silicon design, time is not a guideline — it is law.” The critical path is enforced before a single gate is etched into the wafer.",
-    tags: ["TIMING", "CRITICAL PATH"],
-    category: "TIMING",
-    size: "half",
-    dims: "1200 × 900",
-    image: "/images/vishnu-mohanan-pfR18JNEMv8-unsplash.jpg",
-    alt: "Blue PCB circuit board macro",
-  },
-  {
-    id: "cmos",
-    tool: "TOOL 02",
-    quote:
-      "“Every logic gate is a silent contest between PMOS and NMOS.” The simulator makes the tug-of-war visible, nanosecond by nanosecond.",
-    tags: ["TRANSISTORS", "CMOS"],
-    category: "CMOS",
-    size: "half",
-    dims: "1200 × 900",
-    image: "/images/laura-ockel-nIEHqGSymRU-unsplash.jpg",
-    alt: "Rainbow silicon wafer",
-  },
-  {
-    id: "netlist",
-    tool: "TOOL 03",
-    quote:
-      "“Strip away the schematic and what remains is a graph.” Nodes, edges, and the hidden geometry of connectivity, waiting to be mapped and traversed.",
-    tags: ["PARSING", "GRAPHS", "TOPOLOGY"],
-    category: "PARSING",
-    size: "full",
-    dims: "2400 × 1000",
-    image: "/images/nelson-wong-K-LiCErG938-unsplash.jpg",
-    alt: "Geometric mirror reflections",
-  },
-  {
-    id: "kmap",
-    tool: "TOOL 04",
-    quote:
-      "“Every redundant gate costs power, area, and switching time.” The K-Map solver finds what can be eliminated before the design ever reaches silicon.",
-    tags: ["BOOLEAN", "MINIMIZATION"],
-    category: "BOOLEAN",
-    size: "half",
-    dims: "1200 × 900",
-    image: "/images/laura-ockel-UzNVV_u6qkc-unsplash.jpg",
-    alt: "Silicon wafer grid pattern",
-  },
-  {
-    id: "glitch",
-    tool: "TOOL 05",
-    quote:
-      "“A glitch is a ghost in the circuit — a transient pulse born from unequal delays.” Invisible to casual inspection, capable of corrupting an entire safety-critical system.",
-    tags: ["GLITCH", "SIGNAL INTEGRITY"],
-    category: "GLITCH",
-    size: "half",
-    dims: "1200 × 900",
-    image: "/images/egor-komarov-sfPOy3hrqY4-unsplash.jpg",
-    alt: "Modular synthesizer panel",
-  },
-];
+// The grid is data-driven: stories.js owns the layout variant per card
+// (half · half · full · half · half by default), the image, the tags, and
+// the category. Click a card → onOpen(story.id) → App resolves the id
+// against `stories` and opens the StoryPanel modal.
+const CARDS = stories;
 
 export default function StoriesOfInterest({ onOpen }) {
   const [filter, setFilter] = useState("ALL");

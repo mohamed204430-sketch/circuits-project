@@ -4,20 +4,13 @@ import Lenis from "lenis";
 import { X } from "lucide-react";
 import ToolIcon from "./ToolIcon";
 import { tools } from "../data/tools";
-import STAToolApp from "./tools/STAToolApp";
-import CMOSToolApp from "./tools/CMOSToolApp";
-import NetlistToolApp from "./tools/NetlistToolApp";
-import KMapToolApp from "./tools/KMapToolApp";
-import GlitchToolApp from "./tools/GlitchToolApp";
+import VisualizationToolApp from "./tools/VisualizationToolApp";
 
 // Maps the data-driven `toolKey` field to the actual interactive component.
-// Adding a new tool = add the file under components/tools/ and one entry here.
+// Only the visualization card has an interactive tool — the other four
+// project angles open the article-style StoryPanel from App.jsx instead.
 const TOOL_REGISTRY = {
-  sta: STAToolApp,
-  cmos: CMOSToolApp,
-  netlist: NetlistToolApp,
-  kmap: KMapToolApp,
-  glitch: GlitchToolApp,
+  visualization: VisualizationToolApp,
 };
 
 export default function ToolDetail({ activeId, onClose, onOpen }) {

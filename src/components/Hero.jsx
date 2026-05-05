@@ -1,7 +1,10 @@
 import { motion } from "framer-motion";
 
 const easeOut = [0.16, 1, 0.3, 1];
-const HEADLINE = ["For", "Engineers", "&", "Innovators"];
+const HEADLINE_LINE_1 = ["The", "Visual", "AST"];
+const HEADLINE_LINE_2 = ["Generator"];
+const SUBTITLE =
+  "Turning the abstract syntax tree from theory into a visual artifact — a calculator that doesn’t just evaluate math, it draws it.";
 
 export default function Hero() {
   // Cursor glow follows the pointer via CSS custom properties — no React
@@ -10,6 +13,8 @@ export default function Hero() {
     e.currentTarget.style.setProperty("--x", `${e.clientX}px`);
     e.currentTarget.style.setProperty("--y", `${e.clientY}px`);
   };
+
+  const totalWords = HEADLINE_LINE_1.length + HEADLINE_LINE_2.length;
 
   return (
     <div
@@ -46,11 +51,11 @@ export default function Hero() {
       {/* layer 3 — cursor radial glow */}
       <div className="absolute inset-0 hero-cursor-glow pointer-events-none" />
 
-      {/* layer 5 — headline only */}
+      {/* layer 5 — headline + subtitle */}
       <div className="relative z-10 px-6 w-full max-w-6xl">
         <h1 className="hero-headline">
           <span className="block">
-            {HEADLINE.slice(0, 2).map((word, i) => (
+            {HEADLINE_LINE_1.map((word, i) => (
               <motion.span
                 key={word + i}
                 initial={{ opacity: 0, y: -60 }}
@@ -67,14 +72,14 @@ export default function Hero() {
             ))}
           </span>
           <span className="block">
-            {HEADLINE.slice(2).map((word, i) => (
+            {HEADLINE_LINE_2.map((word, i) => (
               <motion.span
                 key={word + i}
                 initial={{ opacity: 0, y: -60 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{
                   duration: 0.7,
-                  delay: 0.2 + (i + 2) * 0.08,
+                  delay: 0.2 + (HEADLINE_LINE_1.length + i) * 0.08,
                   ease: easeOut,
                 }}
                 className="inline-block mr-[0.25em] last:mr-0"
@@ -84,6 +89,19 @@ export default function Hero() {
             ))}
           </span>
         </h1>
+
+        <motion.p
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{
+            duration: 0.8,
+            delay: 0.2 + totalWords * 0.08 + 0.1,
+            ease: easeOut,
+          }}
+          className="mt-8 md:mt-10 mx-auto max-w-3xl font-serif italic font-normal text-textp/85 text-lg md:text-2xl leading-snug tracking-[-0.005em]"
+        >
+          {SUBTITLE}
+        </motion.p>
       </div>
     </div>
   );

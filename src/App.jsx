@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Lenis from "lenis";
 import "lenis/dist/lenis.css";
 import gsap from "gsap";
@@ -11,6 +11,7 @@ import ToolDetail from "./components/ToolDetail";
 import StoryPanel from "./components/StoryPanel";
 import Footer from "./components/Footer";
 import { tools } from "./data/tools";
+import { stories } from "./data/stories";
 import "./App.css";
 
 gsap.registerPlugin(ScrollTrigger);
@@ -148,26 +149,57 @@ function useStackScrollEffect() {
 }
 
 function App() {
-  // ToolDetail (technical breakdown) — opened from FeaturedTool
-  const [toolId, setToolId] = useState(null);
-  // StoryPanel (editorial article) — shared by StoriesOfInterest + StickyScrollFeature
-  const [storyId, setStoryId] = useState(null);
+  // Open-state for the two distinct overlay modals. Only one is non-null
+  // at a time; the dispatcher below enforces it.
+  const [interactiveId, setInteractiveId] = useState(null);
+  const [articleRecord, setArticleRecord] = useState(null);
 
   useSmoothScroll();
   useStackScrollEffect();
   useStackFadeOut();
+
+  // Single id-to-record map covering both project tools and stories of
+  // interest. Project tools carry a `routeKind` ("interactive" | "article")
+  // distinguishing the visualization card from the four article cards;
+  // every story is an article by definition.
+  const recordsById = useMemo(() => {
+    const map = new Map();
+    tools.forEach((t) =>
+      map.set(t.id, {
+        ...t,
+        kind: t.routeKind === "interactive" ? "interactive" : "article",
+      }),
+    );
+    stories.forEach((s) => map.set(s.id, { ...s, kind: "article" }));
+    return map;
+  }, []);
 
   const jumpTo = useCallback((id) => {
     const el = document.getElementById(id);
     el?.scrollIntoView({ behavior: "smooth", block: "start" });
   }, []);
 
-  const openTool = useCallback((id) => setToolId(id), []);
-  const closeTool = useCallback(() => setToolId(null), []);
-  const openStory = useCallback((id) => setStoryId(id), []);
-  const closeStory = useCallback(() => setStoryId(null), []);
+  // Unified open dispatcher — every "Read the Story" / "Read More" /
+  // story-card / Next-feature button funnels through this one callback.
+  // It looks up the id, decides which overlay to mount, and clears the
+  // other so the two modals are mutually exclusive.
+  const openItem = useCallback(
+    (id) => {
+      const rec = recordsById.get(id);
+      if (!rec) return;
+      if (rec.kind === "interactive") {
+        setArticleRecord(null);
+        setInteractiveId(id);
+      } else {
+        setInteractiveId(null);
+        setArticleRecord(rec);
+      }
+    },
+    [recordsById],
+  );
 
-  const activeStory = storyId ? tools.find((t) => t.id === storyId) : null;
+  const closeInteractive = useCallback(() => setInteractiveId(null), []);
+  const closeArticle = useCallback(() => setArticleRecord(null), []);
 
   return (
     <div className="bg-bgdark text-textp">
@@ -191,24 +223,24 @@ function App() {
               className="stack-section"
               data-stack-idx={i + 1}
             >
-              <FeaturedTool tool={t} onOpen={openTool} />
+              <FeaturedTool tool={t} onOpen={openItem} />
             </section>
           ))}
         </div>
 
         <div className="relative z-10">
-          <StoriesOfInterest onOpen={openStory} />
+          <StoriesOfInterest onOpen={openItem} />
         </div>
 
         <Footer />
       </main>
 
       <ToolDetail
-        activeId={toolId}
-        onClose={closeTool}
-        onOpen={openTool}
+        activeId={interactiveId}
+        onClose={closeInteractive}
+        onOpen={openItem}
       />
-      <StoryPanel tool={activeStory} onClose={closeStory} />
+      <StoryPanel tool={articleRecord} onClose={closeArticle} />
     </div>
   );
 }
