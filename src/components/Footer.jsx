@@ -22,7 +22,7 @@ export default function Footer() {
         {/* left — newsletter */}
         <div>
           <p className="uppercase tracking-widest3 text-xs text-mint mb-4">
-            Circuits Newsletter
+            Parsed Newsletter
           </p>
           <h3 className="font-serif italic font-normal text-3xl md:text-4xl leading-tight tracking-[-0.01em] mb-4">
             Stay updated on our final year journey.
@@ -94,7 +94,7 @@ export default function Footer() {
                 style={{ textTransform: "uppercase" }}
               >
                 <textPath href="#circle-text" startOffset="0">
-                  CIRCUITS · MAGAZINE · VOL 01 · 2025 ·
+                  PARSED · MAGAZINE · VOL 01 · 2025 ·
                 </textPath>
               </text>
             </svg>

@@ -36,12 +36,14 @@ export default function Hero() {
         aria-hidden
       />
 
-      {/* layer 2 — lighter gradient overlay so the video stays vibrant */}
+      {/* layer 2 — dark overlay so the moon glow doesn't wash out the
+          headline. Strengthened slightly from the previous video to keep
+          the hero text legible across the brightest blossom-moon frames. */}
       <div
         className="absolute inset-0 pointer-events-none"
         style={{
           background:
-            "linear-gradient(to bottom, rgba(0,0,0,0.35), rgba(0,0,0,0.45))",
+            "linear-gradient(to bottom, rgba(0,0,0,0.40), rgba(0,0,0,0.48))",
         }}
       />
 

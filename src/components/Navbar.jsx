@@ -27,7 +27,7 @@ export default function Navbar({ onJump }) {
           onClick={() => handleJump("hero")}
           className="font-serif text-textp tracking-widest2 text-base md:text-lg uppercase"
         >
-          Circuits
+          Parsed
         </button>
 
         <button
@@ -52,7 +52,7 @@ export default function Navbar({ onJump }) {
             <div className="relative h-full flex flex-col px-8 md:px-16 py-8">
               <div className="flex justify-between items-center mb-12 md:mb-20">
                 <span className="font-serif uppercase tracking-widest2 text-base">
-                  Circuits
+                  Parsed
                 </span>
                 <button
                   onClick={() => setOpen(false)}

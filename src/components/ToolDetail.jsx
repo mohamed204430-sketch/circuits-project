@@ -118,7 +118,7 @@ function ToolDetailModal({ tool, onClose, onOpen }) {
         {/* Close bar */}
         <div className="sticky top-0 z-10 bg-bgdark/85 backdrop-blur-md border-b border-white/10 px-6 md:px-12 py-5 flex items-center justify-between">
           <span className="font-serif uppercase tracking-widest2 text-sm">
-            Circuits — {tool.subtitle}
+            Parsed — {tool.subtitle}
           </span>
           <button
             onClick={onClose}

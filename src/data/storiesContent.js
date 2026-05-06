@@ -1,8 +1,9 @@
-// Long-form editorial copy for the article-style StoryPanel. Keyed by id —
-// shared by both the four "project angle" cards (problem / grammar / parser
-// / result) AND the five "Stories of Interest" cards (vscode / formatter /
-// copilot / babel / sql). Card 4 (visualization) is the interactive tool
-// and does not appear here.
+// Long-form editorial copy for the article-style StoryPanel. Keyed by id.
+// Currently scoped to the four project-angle cards (problem / grammar /
+// parser / result). Card 4 (visualization) is the interactive tool and
+// does not appear here. The earlier "Stories of Interest" entries
+// (vscode / formatter / copilot / babel / sql) were removed when that
+// section was replaced by the cosmos closer.
 
 export const storiesContent = {
   // ------------------------------------------------------------------
@@ -11,7 +12,7 @@ export const storiesContent = {
 
   problem: {
     date: "05 May 2026",
-    author: "Circuits Editorial",
+    author: "Parsed Editorial",
     pullQuote:
       "An Abstract Syntax Tree is the first idea in compilers that the student is asked to manipulate without ever being shown.",
     paragraphs: [
@@ -24,7 +25,7 @@ export const storiesContent = {
 
   grammar: {
     date: "05 May 2026",
-    author: "Circuits Editorial",
+    author: "Parsed Editorial",
     pullQuote:
       "A grammar is a contract between the language designer and the parser. Every ambiguity in the contract is a bug the parser will eventually have to invent a rule for.",
     paragraphs: [
@@ -37,7 +38,7 @@ export const storiesContent = {
 
   parser: {
     date: "05 May 2026",
-    author: "Circuits Editorial",
+    author: "Parsed Editorial",
     pullQuote:
       "Lexing breaks the text into atoms; parsing decides how the atoms fit together. The two stages are independent, and that independence is the engineering trick that makes the whole pipeline tractable.",
     paragraphs: [
@@ -50,7 +51,7 @@ export const storiesContent = {
 
   result: {
     date: "05 May 2026",
-    author: "Circuits Editorial",
+    author: "Parsed Editorial",
     pullQuote:
       "The most useful debugging tool in a parser is a picture. A grammar bug is invisible in the grammar; it is glaring in the tree the grammar produced.",
     paragraphs: [
@@ -61,72 +62,4 @@ export const storiesContent = {
     ],
   },
 
-  // ------------------------------------------------------------------
-  // STORIES OF INTEREST — five places ASTs hide in daily life
-  // ------------------------------------------------------------------
-
-  vscode: {
-    date: "05 May 2026",
-    author: "Circuits Editorial",
-    pullQuote:
-      "The red squiggle under your typo is the visible end of an Abstract Syntax Tree the editor rebuilt while you were still reaching for the next key.",
-    paragraphs: [
-      "VS Code looks like a text editor, and at the surface it is one. Underneath, every keystroke runs through a language-service process that maintains a live AST of the file you are editing. Type a function declaration and the tree gains a `FunctionDeclaration` node before your finger lifts off the closing brace; rename a variable and every binding that referred to it is updated in the same parse, in the same millisecond. The illusion of a smart editor is, in practice, the illusion of an always-fresh tree.",
-      "TypeScript’s language server is the canonical example. Its parser is incremental: it does not rebuild the whole tree on every keystroke, it edits the previous tree in place, replacing only the subtree the change touched. A thousand-line file remains responsive to keystrokes because the parser is only ever asked to re-parse a single statement at a time. The data structure is the optimisation; the editor is fast because the AST is cheap to keep current.",
-      "All the features you take for granted ride on top of this tree. Go-to-definition is a tree walk from a reference back to its declaration. Find-all-references is the same walk in reverse. Rename refactoring is a tree edit that updates every node sharing a binding, not a text replace. Even something as small as the squiggle under a typo is a node the parser flagged with a diagnostic and the editor rendered with a coloured underline. None of these features can be implemented on raw text; all of them are nearly free once the AST exists.",
-      "The pattern generalises. JetBrains’ IntelliJ engine, Eclipse’s JDT, the Roslyn compiler that powers Visual Studio — every modern editor is in fact a UI bolted onto a compiler, and the compiler’s job is to keep an AST in step with what the user has typed. The day you stop seeing the editor as a typewriter and start seeing it as a parser with a cursor is the day half of its features stop feeling magical.",
-    ],
-  },
-
-  formatter: {
-    date: "05 May 2026",
-    author: "Circuits Editorial",
-    pullQuote:
-      "Prettier does not edit your code. It parses your code, throws every formatting choice away, and prints the AST back out by its own rules.",
-    paragraphs: [
-      "A code formatter sounds like a tool that shuffles whitespace. The good ones do not. Prettier, the most influential formatter of the last decade, parses your source into an AST, discards every original choice about line breaks, indentation, and trailing commas, and then prints the AST back out using a single canonical algorithm. The output is, by construction, your code; it is also, by construction, formatted exactly the way Prettier wants. The original layout is not edited — it is replaced.",
-      "The trick is in the printer. Prettier’s printer walks the AST and emits a `Doc` — an intermediate tree of ‘soft breaks’ and groups, each tagged with the maximum line width it would prefer. A second pass takes the `Doc` and the configured line width and decides, group by group, whether each group can fit on one line or must break across several. The decision is local, deterministic, and complete: every input that parses to the same AST produces the same formatted output, regardless of how the input was originally laid out.",
-      "ESLint is a different beast that lives on the same foundation. Where Prettier rewrites the entire file, ESLint runs a configurable set of rules over the same AST and reports — or, with `--fix`, rewrites — only the specific nodes that violate a rule. A rule like `no-unused-vars` is, in implementation, a tree walk that flags every `Identifier` in a binding position whose name never appears in a reference position downstream. The rule is twenty lines of code, and the AST does ninety percent of the work.",
-      "Both tools share an architectural insight that took the industry a surprisingly long time to absorb. Trying to format or lint code at the text level produces tools that are fragile, line-oriented, and confused by anything more complex than a single statement. Building those same tools on top of an AST produces tools that are precise, structure-aware, and trivial to reason about. The tree is the substrate that makes the rest of the pipeline obvious.",
-    ],
-  },
-
-  copilot: {
-    date: "05 May 2026",
-    author: "Circuits Editorial",
-    pullQuote:
-      "Token-level suggestions look magical for a few seconds. Structure-level suggestions look magical for a career.",
-    paragraphs: [
-      "AI coding assistants, in their first generation, were token completers. They guessed the next few characters from the previous few thousand, with no model of what those characters meant. The results were impressive on the surface and brittle underneath: a suggestion would close the wrong brace, name a variable that did not exist, call a method on the wrong type. The model could see what code looked like and not what code was.",
-      "The second generation took the obvious step. Before the model is asked for a suggestion, the editor parses the file into an AST and feeds the model a structural summary alongside the raw text — the surrounding function, its parameter types, the names in scope, the imports the file declares. The model still emits text, but the text is conditioned on a tree, and the suggestions become startlingly more accurate. ‘Complete this function body’ stops being a guess and becomes an inference grounded in the function’s signature.",
-      "The hand-off in both directions is what matters. Copilot’s best behaviour — refactoring across files, suggesting an import that the cursor’s file does not yet contain, naming a variable consistently with the codebase’s conventions — is impossible without a structural view of the project. The view is, in implementation, a graph of ASTs: one tree per file, edges between trees through imports and references, a single pass over the whole graph to surface the names and types the model needs to see.",
-      "The pattern is the same one the formatter and the editor follow. The machine looks at code and the machine wants meaning, but text alone is too noisy and too positional to be a good carrier of meaning. The AST is the carrier. The AI coding tools that get treated as magical by their users are, in their internals, no more than tools that took the AST seriously a year before their competitors did.",
-    ],
-  },
-
-  babel: {
-    date: "05 May 2026",
-    author: "Circuits Editorial",
-    pullQuote:
-      "Babel does not translate JavaScript. It parses the new JavaScript into a tree, lowers the tree until every node a 2015 browser does not understand is gone, and prints the result.",
-    paragraphs: [
-      "Babel sits at the centre of every modern JavaScript build, and almost nobody who relies on it could describe what it actually does. The casual mental model is that Babel is a translator: in goes 2026 JavaScript, out comes 2015 JavaScript. The mental model is half right and half misleading. What actually happens is that Babel parses the input into an AST, runs a long sequence of small tree transforms — one per language feature it has been asked to lower — and finally prints the transformed tree back out as JavaScript.",
-      "Each plugin is a tree visitor. The arrow-function plugin walks the AST looking for `ArrowFunctionExpression` nodes and rewrites each one as a `FunctionExpression` with the correct `this` binding. The optional-chaining plugin walks looking for `OptionalMemberExpression` nodes and lowers each into a sequence of `LogicalExpression` short-circuits. None of the plugins know anything about the others, and none of them work on text. The plugin author writes a function that takes a tree, returns a tree, and trusts the rest of the pipeline.",
-      "The architectural payoff is that Babel’s feature set composes. Adding support for a new ECMAScript proposal is, in the typical case, the work of writing one more visitor function and registering it with the pipeline. Adding the same feature to a text-level translator would require teaching every other rule to recognise the new syntax. The AST is the integration boundary, and the integration boundary is where the engineering leverage lives.",
-      "The same insight scales beyond JavaScript. SWC, the Rust-based reimplementation of Babel, kept Babel’s plugin model verbatim and only swapped out the parser and printer for faster equivalents. TypeScript’s emit pipeline is recognisably the same shape: parse, transform, print. The lesson the JavaScript ecosystem absorbed over a decade is the lesson the rest of the compilers literature has known for sixty years — once the AST exists, every transformation is local, every transformation is composable, and the build tool is shorter than its README.",
-    ],
-  },
-
-  sql: {
-    date: "05 May 2026",
-    author: "Circuits Editorial",
-    pullQuote:
-      "Writing SQL is writing a wish. Executing SQL is the optimiser quietly rewriting your wish into the fastest plan it can prove correct.",
-    paragraphs: [
-      "A SQL query is a declarative statement: it describes the result the user wants, not the steps the engine must take to produce it. The gap between those two — between the wish and the procedure — is the single most important piece of work the database performs, and it is performed on a tree. Every commercial SQL engine, from PostgreSQL to Oracle to SQL Server, parses the input query into an AST and then transforms that tree dozens of times before any data is read from disk.",
-      "The first pass converts the AST into a logical plan: a tree of relational-algebra operators — scans, joins, projections, filters — that is mathematically equivalent to the SQL but agnostic to physical execution. The second pass rewrites the logical plan, exploiting algebraic identities the optimiser knows about: filters can usually be pushed below joins, joins can be reordered, common subexpressions can be hoisted. None of these rewrites change the result; all of them change how expensive the result is to compute.",
-      "The third pass turns the logical plan into a physical plan. A logical join can be implemented as a hash join, a merge join, or a nested-loop join, and the optimiser chooses based on cost estimates drawn from table statistics. Each choice yields a different tree, and the optimiser explores a small set of alternative trees and picks the one with the lowest estimated cost. The exploration is bounded — the search space is exponential in the number of joins — but within its bound it is exhaustive.",
-      "The query the engine ultimately runs is, more often than not, unrecognisable next to the query the user typed. Constants have been folded, redundant filters have been removed, joins have been rotated, subqueries have been unrolled into joins or, occasionally, the other way round. The user will never see this rewriting. They will, however, feel its absence: the difference between a query that returns in fifty milliseconds and one that times out at five minutes is, in almost every case, the difference between a tree the optimiser was able to rewrite well and one it was not.",
-    ],
-  },
 };

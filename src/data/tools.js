@@ -19,7 +19,7 @@ export const tools = [
     storyAlt: "A tangle of branches — the abstract syntax tree as a mental image",
     bgClass: "bg-sta",
     accent: "#a8d5a2",
-    iconKey: "clock",
+    iconKey: "tree-full",
     blurb:
       "Why students struggle to visualize Abstract Syntax Trees in their heads, and why visual feedback turns one of compiler theory’s most abstract ideas into something tangible.",
     routeKind: "article",
@@ -38,7 +38,7 @@ export const tools = [
     storyAlt: "Grammar rules and BNF notation",
     bgClass: "bg-cmos",
     accent: "#b9a8e6",
-    iconKey: "transistor",
+    iconKey: "tree-left",
     blurb:
       "Writing a formal grammar in BNF. Handling operator precedence so the parser knows that 2 + 3 * 4 means 2 + (3 * 4) and not (2 + 3) * 4 — the rulebook the parser follows.",
     routeKind: "article",
@@ -57,7 +57,7 @@ export const tools = [
     storyAlt: "A stream of source text being broken into tokens",
     bgClass: "bg-netlist",
     accent: "#7cc8d8",
-    iconKey: "graph",
+    iconKey: "tree-right",
     blurb:
       "Using PLY or Lark in Python (or Flex / Bison in C) to turn a stream of characters into a structured tree. Tokenization, lexing, and parsing — the three stages that transform text into meaning.",
     routeKind: "article",
@@ -71,12 +71,19 @@ export const tools = [
     headline: ["Drawing", "the Tree"],
     label: "The Visualization",
     tags: ["GRAPHVIZ", "DOT", "RENDERING"],
-    image: "/images/nelson-wong-K-LiCErG938-unsplash.jpg",
-    storyImage: "/images/nelson-wong-K-LiCErG938-unsplash.jpg",
-    storyAlt: "Geometric reflections — a placeholder for the AST renderer",
+    image: "/images/drawing-the-tree.jpg",
+    storyImage: "/images/drawing-the-tree.jpg",
+    storyAlt: "A single tree with branches reflected on water in monochrome",
+    // The new image is light-grey-to-black monochrome, much brighter than
+    // the rest of the deck. A custom 3-stop overlay keeps the eyebrow /
+    // headline at the top dark enough to read, lets the atmospheric
+    // middle of the photograph come through, then darkens the bottom
+    // again so the tags and "Read the Story" button stay legible.
+    overlay:
+      "linear-gradient(180deg, rgba(10,10,12,0.7) 0%, rgba(10,10,12,0.55) 50%, rgba(10,10,12,0.72) 100%)",
     bgClass: "bg-kmap",
     accent: "#c9a84c",
-    iconKey: "grid",
+    iconKey: "tree-deep",
     blurb:
       "Generating DOT-language code from the parsed tree, then rendering it with Graphviz into a clean, readable diagram. This is where abstract structure becomes a visible artifact.",
     routeKind: "interactive",
@@ -108,12 +115,16 @@ export const tools = [
     headline: ["The Gallery", "of Trees"],
     label: "The Result",
     tags: ["GALLERY", "DEBUGGING", "PRECEDENCE"],
-    image: "/images/laura-ockel-UzNVV_u6qkc-unsplash.jpg",
-    storyImage: "/images/laura-ockel-UzNVV_u6qkc-unsplash.jpg",
-    storyAlt: "Silicon-wafer grid — placeholder for the gallery of generated trees",
+    image: "/images/gallery-of-trees.jpg",
+    storyImage: "/images/gallery-of-trees.jpg",
+    storyAlt: "A foggy forest of bare trees fading into mist",
+    // Foggy monochrome — same custom overlay as Card 04 keeps the deck
+    // visually coherent and the text crisply readable at the top and bottom.
+    overlay:
+      "linear-gradient(180deg, rgba(10,10,12,0.7) 0%, rgba(10,10,12,0.55) 50%, rgba(10,10,12,0.72) 100%)",
     bgClass: "bg-glitch",
     accent: "#e6a47a",
-    iconKey: "wave",
+    iconKey: "tree-min",
     blurb:
       "A gallery of generated trees, from simple expressions like 2 + 3 to deeply nested ones — and the most useful debugging trick: when a grammar handles precedence wrong, the tree visually shows you exactly where it broke.",
     routeKind: "article",

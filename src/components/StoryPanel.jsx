@@ -60,7 +60,7 @@ function Panel({ tool, onClose }) {
         {/* Top bar — sticky so close stays reachable on long articles */}
         <div className="sticky top-0 z-20 flex items-center justify-between px-6 md:px-12 py-5 bg-bgdark/85 backdrop-blur-md border-b border-white/10">
           <span className="font-serif italic uppercase tracking-widest2 text-sm">
-            Circuits — Stories of Interest
+            Parsed — Stories of Interest
           </span>
           <button
             onClick={onClose}

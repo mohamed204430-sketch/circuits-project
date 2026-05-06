@@ -64,8 +64,14 @@ export default function FeaturedTool({ tool, onOpen }) {
         />
       )}
 
-      {/* Dark overlay for readability — exact gradient per spec */}
-      <div className="tool-overlay" />
+      {/* Dark overlay for readability. The default lives in .tool-overlay
+          (index.css). Cards with a `tool.overlay` field override it inline
+          — used by Card 04 and 05 where the photographs are lighter and
+          need a stronger / 3-stop gradient to keep text readable. */}
+      <div
+        className="tool-overlay"
+        style={tool.overlay ? { background: tool.overlay } : undefined}
+      />
 
       {/* Centered framed inner card */}
       <div className="relative z-[2] h-full flex items-center justify-center">

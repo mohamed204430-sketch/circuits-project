@@ -1,0 +1,16 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(npm run *)",
+      "Bash(git add *)",
+      "Bash(git rm *)",
+      "Bash(git commit -m ' *)",
+      "Bash(git push *)",
+      "Bash(gh pr *)",
+      "PowerShell(gh pr list --head claude/brave-fermi-25863d --json url,number,state 2>&1)",
+      "PowerShell($gh = Get-ChildItem -Path \"C:\\\\Program Files\",\"C:\\\\Program Files \\(x86\\)\",\"$env:LOCALAPPDATA\",\"$env:USERPROFILE\\\\AppData\\\\Local\" -Filter gh.exe -Recurse -ErrorAction SilentlyContinue | Select-Object -First 5 -ExpandProperty FullName; $gh)",
+      "Bash(npm install *)",
+      "Bash(node --input-type=module -e ' *)"
+    ]
+  }
+}

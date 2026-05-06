@@ -6,12 +6,12 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 import Navbar from "./components/Navbar";
 import Hero from "./components/Hero";
 import FeaturedTool from "./components/FeaturedTool";
-import StoriesOfInterest from "./components/StoriesOfInterest";
+import DeepDive from "./components/DeepDive";
+import Cosmos from "./components/Cosmos";
 import ToolDetail from "./components/ToolDetail";
 import StoryPanel from "./components/StoryPanel";
 import Footer from "./components/Footer";
 import { tools } from "./data/tools";
-import { stories } from "./data/stories";
 import "./App.css";
 
 gsap.registerPlugin(ScrollTrigger);
@@ -158,10 +158,9 @@ function App() {
   useStackScrollEffect();
   useStackFadeOut();
 
-  // Single id-to-record map covering both project tools and stories of
-  // interest. Project tools carry a `routeKind` ("interactive" | "article")
-  // distinguishing the visualization card from the four article cards;
-  // every story is an article by definition.
+  // Id-to-record map for the magazine's project tools. The visualization
+  // card opens the interactive AST tool; the other four open the article-
+  // style StoryPanel via the same dispatcher.
   const recordsById = useMemo(() => {
     const map = new Map();
     tools.forEach((t) =>
@@ -170,7 +169,6 @@ function App() {
         kind: t.routeKind === "interactive" ? "interactive" : "article",
       }),
     );
-    stories.forEach((s) => map.set(s.id, { ...s, kind: "article" }));
     return map;
   }, []);
 
@@ -228,8 +226,17 @@ function App() {
           ))}
         </div>
 
+        {/* Editorial deep-dive — scroll-driven AST animation, sits between
+            the 5-card stack above and the cosmos closer below. */}
         <div className="relative z-10">
-          <StoriesOfInterest onOpen={openItem} />
+          <DeepDive onOpenTool={() => openItem("visualization")} />
+        </div>
+
+        {/* Cinematic cosmos closer — full-bleed, 100-frame image sequence
+            timed to scroll, then a normal-flow pull quote. Replaces the old
+            "Where ASTs Hide in Your Daily Life" grid. */}
+        <div className="relative z-10">
+          <Cosmos />
         </div>
 
         <Footer />
